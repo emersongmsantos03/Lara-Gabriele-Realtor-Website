@@ -4,7 +4,7 @@
 
 import { site } from "./site";
 
-export type LeadKind = "contact" | "valuation" | "subscribe";
+export type LeadKind = "contact" | "valuation" | "subscribe" | "comment";
 
 export type Lead = {
   kind: LeadKind;
@@ -18,6 +18,11 @@ export type Lead = {
   area?: string;
   /** Subscribe leads: already added to Flodesk automatically. */
   inFlodesk?: boolean;
+  /** Comment leads: the article, where to approve it, and whether they agreed to calls/texts. */
+  postTitle?: string;
+  postUrl?: string;
+  adminUrl?: string;
+  contactOk?: boolean;
 };
 
 export type LeadContext = {
@@ -67,6 +72,12 @@ const kinds: Record<LeadKind, { label: string; emoji: string; color: string; nex
     emoji: "📊",
     color: c.gold,
     next: "Prepare a CMA and send it within one business day, as promised on the site.",
+  },
+  comment: {
+    label: "New blog comment",
+    emoji: "💬",
+    color: c.sea,
+    next: "Approve or answer it in Admin → Comments. It stays hidden on the website until you approve it. They're also saved in Admin → Leads.",
   },
   subscribe: {
     label: "Listing alert signup",
@@ -120,6 +131,7 @@ export function leadSubject(lead: Lead) {
   const k = kindFor(lead);
   if (lead.kind === "valuation") return `${k.emoji} ${k.label}: ${lead.address}`;
   if (lead.kind === "subscribe") return `${k.emoji} ${k.label}: ${lead.email}`;
+  if (lead.kind === "comment") return `${k.emoji} ${k.label} from ${lead.name} — ${lead.postTitle ?? "blog"}`;
   const extras = [lead.intent, lead.area].filter(Boolean).join(" · ");
   return `${k.emoji} ${k.label} from ${lead.name}${extras ? ` — ${extras}` : ""}`;
 }
@@ -151,16 +163,27 @@ export function leadHtml(lead: Lead, ctx: LeadContext) {
     lead.kind === "valuation" ? `Your home value — ${lead.address}` : "Thanks for reaching out — Lara Gabriele"
   );
 
+  // Comment leads only get call/text buttons when they agreed to be contacted that way.
+  const canCall = Boolean(lead.phone) && (lead.kind !== "comment" || lead.contactOk);
   const actions = [
-    button(`mailto:${lead.email}?subject=${replySubject}`, "Reply by email", true),
-    lead.phone ? button(`tel:${digits(lead.phone)}`, "Call") : "",
-    lead.phone ? button(`sms:${digits(lead.phone)}`, "Text") : "",
+    lead.kind === "comment" && lead.adminUrl ? button(lead.adminUrl, "Review &amp; approve", true) : "",
+    button(`mailto:${lead.email}?subject=${replySubject}`, "Reply by email", lead.kind !== "comment"),
+    canCall ? button(`tel:${digits(lead.phone!)}`, "Call") : "",
+    canCall ? button(`sms:${digits(lead.phone!)}`, "Text") : "",
   ].join("");
 
   const details = [
     lead.name ? row("Name", esc(lead.name)) : "",
     row("Email", link(`mailto:${lead.email}`, lead.email)),
-    lead.phone ? row("Phone", link(`tel:${digits(lead.phone)}`, lead.phone)) : "",
+    lead.phone
+      ? row(
+          "Phone",
+          lead.kind === "comment" && !lead.contactOk
+            ? `${esc(lead.phone)}<br/><span style="font-size:13px;color:${c.inkSoft};">Did not tick “OK to call or text” — reply by email first.</span>`
+            : `${link(`tel:${digits(lead.phone)}`, lead.phone)}${lead.kind === "comment" ? `<br/><span style="font-size:13px;color:${c.inkSoft};">✓ Agreed to calls &amp; texts</span>` : ""}`,
+        )
+      : "",
+    lead.postTitle ? row("Article", lead.postUrl ? link(lead.postUrl, lead.postTitle) : esc(lead.postTitle)) : "",
     lead.intent ? row("Looking to", esc(lead.intent)) : "",
     lead.address
       ? row(
@@ -179,7 +202,7 @@ export function leadHtml(lead: Lead, ctx: LeadContext) {
 
   const message = lead.message?.trim()
     ? `<tr><td style="padding:8px 32px 0;">
-        <p style="margin:0 0 8px;font-family:${sans};font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:${c.inkSoft};">Message</p>
+        <p style="margin:0 0 8px;font-family:${sans};font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:${c.inkSoft};">${lead.kind === "comment" ? "Comment" : "Message"}</p>
         <div style="background:${c.cream};border-left:3px solid ${k.color};border-radius:8px;padding:16px 18px;font-family:${sans};font-size:15px;line-height:1.6;color:${c.ink};">${esc(
           lead.message.trim()
         ).replace(/\n/g, "<br/>")}</div>
@@ -256,12 +279,14 @@ export function leadText(lead: Lead, ctx: LeadContext) {
     block([
       lead.name && `Name: ${lead.name}`,
       `Email: ${lead.email}`,
-      lead.phone && `Phone: ${lead.phone}`,
+      lead.phone && `Phone: ${lead.phone}${lead.kind === "comment" ? (lead.contactOk ? " (agreed to calls & texts)" : " (did NOT agree to calls/texts)") : ""}`,
+      lead.postTitle && `Article: ${lead.postTitle}${lead.postUrl ? ` — ${lead.postUrl}` : ""}`,
       lead.intent && `Looking to: ${lead.intent}`,
       lead.address && `Property: ${lead.address}`,
       lead.area && `Neighborhood: ${lead.area}`,
     ]),
-    lead.message?.trim() && `Message:\n${lead.message.trim()}`,
+    lead.message?.trim() && `${lead.kind === "comment" ? "Comment" : "Message"}:\n${lead.message.trim()}`,
+    lead.adminUrl && `Approve or answer: ${lead.adminUrl}`,
     `Next step: ${k.next}`,
     block([
       `Received: ${formatTime(ctx.receivedAt)}`,

@@ -188,6 +188,69 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX sales_site_idx ON sales (site, sold_on DESC)`,
     ],
   },
+  {
+    version: 6,
+    name: "blog comments, comment likes and the leads inbox",
+    up: [
+      // One row per person (by email): comments and website forms all land here.
+      `CREATE TABLE leads (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        email text NOT NULL UNIQUE CHECK (email = lower(email) AND length(email) BETWEEN 3 AND 254),
+        name text NOT NULL DEFAULT '' CHECK (length(name) <= 120),
+        phone text NOT NULL DEFAULT '' CHECK (length(phone) <= 30),
+        contact_ok_at timestamptz,
+        first_source text NOT NULL CHECK (length(first_source) <= 20),
+        last_source text NOT NULL CHECK (length(last_source) <= 20),
+        site text NOT NULL CHECK (site IN ('pacific','santafe','lomasverdes')),
+        activity_count int NOT NULL DEFAULT 1,
+        status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','contacted','archived')),
+        notes text NOT NULL DEFAULT '' CHECK (length(notes) <= 4000),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX leads_updated_idx ON leads (updated_at DESC)`,
+      `CREATE TABLE comments (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        post_id uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+        parent_id uuid REFERENCES comments(id) ON DELETE CASCADE,
+        site text NOT NULL CHECK (site IN ('pacific','santafe','lomasverdes')),
+        name text NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+        email text NOT NULL DEFAULT '' CHECK (email = lower(email) AND length(email) <= 254),
+        phone text NOT NULL DEFAULT '' CHECK (length(phone) <= 30),
+        contact_ok boolean NOT NULL DEFAULT false,
+        body text NOT NULL CHECK (length(body) BETWEEN 1 AND 3000),
+        status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+        is_admin boolean NOT NULL DEFAULT false,
+        admin_user text,
+        lead_id uuid REFERENCES leads(id) ON DELETE SET NULL,
+        ip_hash text,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        approved_at timestamptz
+      )`,
+      `CREATE INDEX comments_post_idx ON comments (post_id, status, created_at)`,
+      `CREATE INDEX comments_status_idx ON comments (status, created_at DESC)`,
+      // One like per comment per visitor network (IP stored only as a keyed hash).
+      `CREATE TABLE comment_likes (
+        comment_id uuid NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+        ip_hash text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (comment_id, ip_hash)
+      )`,
+      // What each lead did: every comment and form submission.
+      `CREATE TABLE lead_events (
+        id bigserial PRIMARY KEY,
+        lead_id uuid NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+        source text NOT NULL CHECK (length(source) <= 20),
+        site text NOT NULL CHECK (site IN ('pacific','santafe','lomasverdes')),
+        title text NOT NULL DEFAULT '' CHECK (length(title) <= 200),
+        detail text NOT NULL DEFAULT '' CHECK (length(detail) <= 4000),
+        url text NOT NULL DEFAULT '' CHECK (length(url) <= 1000),
+        comment_id uuid REFERENCES comments(id) ON DELETE SET NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE INDEX lead_events_lead_idx ON lead_events (lead_id, created_at DESC)`,
+    ],
+  },
 ];
 
 /** The 4 articles that used to be hard-coded in the static sites, as normal published posts. */

@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdmin, type AdminUser } from "./auth";
+import { ALLOWED_ORIGINS } from "./sites";
 
 /** CORS for the public endpoints the two static sites call. */
 export const PUBLIC_CORS = {
@@ -9,6 +10,19 @@ export const PUBLIC_CORS = {
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
 };
+
+/** CORS limited to Lara's three websites (for endpoints that accept visitor writes). */
+export function siteCors(req: NextRequest): Record<string, string> {
+  const origin = req.headers.get("origin");
+  if (!origin || !ALLOWED_ORIGINS.includes(origin)) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
 
 export function preflight() {
   return new NextResponse(null, { status: 204, headers: PUBLIC_CORS });

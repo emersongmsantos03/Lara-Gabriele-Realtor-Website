@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { Loader2, ArrowRight } from "lucide-react";
 import Reveal from "./Reveal";
 
@@ -104,6 +105,12 @@ export default function HomeValuation() {
                 {status === "error" && (
                   <p className="text-sm text-clay">Something went wrong. Please try again.</p>
                 )}
+                <p className="text-xs text-ink-soft">
+                  Used only to prepare your estimate.{" "}
+                  <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">
+                    Privacy Policy
+                  </Link>
+                </p>
               </form>
             )}
           </div>

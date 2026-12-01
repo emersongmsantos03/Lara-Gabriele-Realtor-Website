@@ -2,15 +2,18 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { requireAdmin } from "@/lib/admin/auth";
 import { dbMissing } from "@/lib/admin/db";
+import { pendingCommentCount } from "@/lib/admin/comments";
+import { newLeadCount } from "@/lib/admin/leads";
 import SideNav from "../_components/SideNav";
 
 // Note: every page below also checks the session itself — layouts don't
 // re-run on client-side navigation, so they must not be the only guard.
 export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
   const user = await requireAdmin();
+  const [comments, leads] = await Promise.all([pendingCommentCount().catch(() => 0), newLeadCount().catch(() => 0)]);
   return (
     <div className="flex-1 flex flex-col lg:flex-row">
-      <SideNav name={user.name} />
+      <SideNav name={user.name} counts={{ comments, leads }} />
       <div className="flex-1 min-w-0">
         {dbMissing && (
           <div className="bg-[#fff4e5] border-b border-[#f3d6ad] text-[#7a4a10] text-sm px-6 py-3">

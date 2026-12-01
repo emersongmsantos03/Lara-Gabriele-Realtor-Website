@@ -12,6 +12,9 @@ import PostCard from "@/components/blog/PostCard";
 import ShareBar from "@/components/blog/ShareBar";
 import PostReader from "@/components/blog/PostReader";
 import Newsletter from "@/components/blog/Newsletter";
+import Comments from "@/components/blog/Comments";
+import { publicComments } from "@/lib/admin/comments";
+import { ipHash, requestInfo } from "@/lib/admin/security";
 import { livePostBySlug, livePosts, readingMinutes } from "@/lib/admin/posts";
 import { formatPostDate, imageSrc } from "@/lib/admin/post-types";
 import { withHeadingIds } from "@/lib/admin/toc";
@@ -53,6 +56,10 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
   if (!post) notFound();
 
   const { html, toc } = withHeadingIds(post.contentHtml);
+  const viewer = await requestInfo()
+    .then(({ ip }) => ipHash(ip))
+    .catch(() => null);
+  const comments = await publicComments(post.id, viewer).catch(() => []);
   const showToc = toc.length >= 3;
   const others = posts.filter((p) => p.id !== post.id);
   const related = [
@@ -211,6 +218,8 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
                   </div>
                 </div>
               </div>
+
+              <Comments slug={post.slug} initial={comments} />
             </div>
           </div>
         </article>

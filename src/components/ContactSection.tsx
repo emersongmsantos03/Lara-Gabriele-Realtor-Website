@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Mail, Phone, Loader2, Check } from "lucide-react";
 import Reveal from "./Reveal";
 import { site } from "@/lib/site";
@@ -210,7 +211,10 @@ export default function ContactSection({ area }: { area?: string }) {
                 {status === "loading" ? "Sending…" : "Send to Lara"}
               </button>
               <p className="text-xs text-ink-soft text-center">
-                Your information stays private. I never share or sell it.
+                Your information stays private. I never share or sell it.{" "}
+                <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">
+                  Privacy Policy
+                </Link>
               </p>
             </form>
           )}

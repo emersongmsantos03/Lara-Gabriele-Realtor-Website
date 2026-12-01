@@ -111,6 +111,250 @@
       : '<button type="button" data-net="' + net + '" aria-label="' + label + '" title="' + label + '">' + svg(d) + "</button>";
   }
 
+  // ---------- Comments (held for Lara's approval; email/phone never shown) ----------
+  var CONSENT = "It's OK for Lara to call or text me about my question.";
+  var REMEMBER = "pfr-commenter";
+  var THUMB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+  var BUBBLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  var COMMENTS_CSS =
+    ".pfr-comments{margin:48px 0 0;padding-top:32px;border-top:1px solid var(--line,#E3DED4);color:var(--ink,#1B2B38);font-size:16px;line-height:1.6}" +
+    ".pfr-comments h2,.pfr-comments .pfr-c-box h3{font-family:'Playfair Display',Georgia,serif;font-weight:600;color:var(--ink,#1B2B38);margin:0}" +
+    ".pfr-comments h2{font-size:clamp(24px,1.5vw + 18px,28px)}.pfr-comments h2 span{font-family:inherit;font-size:16px;font-weight:400;color:var(--muted,#5D6D7A);margin-left:6px}" +
+    ".pfr-comments .pfr-c-intro{color:var(--muted,#5D6D7A);margin:6px 0 0}" +
+    ".pfr-comments .pfr-c-list{list-style:none;margin:28px 0 0;padding:0}.pfr-comments .pfr-c-list>li+li{margin-top:28px}" +
+    ".pfr-c{display:flex;gap:12px}.pfr-comments .pfr-c-av{width:42px;height:42px;border-radius:50%;flex:none;background:var(--navy,#123A57);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;text-transform:uppercase;object-fit:cover}" +
+    ".pfr-comments .pfr-c-main{min-width:0;flex:1}.pfr-comments .pfr-c-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.pfr-comments .pfr-c-name{font-weight:600}" +
+    ".pfr-comments .pfr-c-badge{background:var(--navy,#123A57);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500}.pfr-comments .pfr-c-date{font-size:13px;color:var(--muted,#5D6D7A)}" +
+    ".pfr-comments .pfr-c-body{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}" +
+    ".pfr-comments .pfr-c-actions{display:flex;gap:4px;margin:2px 0 0 -10px}.pfr-comments .pfr-c-actions button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;background:none;border-radius:999px;color:var(--muted,#5D6D7A);font:inherit;font-size:14px;cursor:pointer}" +
+    ".pfr-comments .pfr-c-actions button:hover,.pfr-comments .pfr-c-actions button[aria-pressed=true]{color:var(--ink,#1B2B38)}.pfr-comments .pfr-c-actions button[aria-pressed=true]{font-weight:600}" +
+    ".pfr-comments .pfr-c-actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pfr-comments .pfr-c-actions button[aria-pressed=true] svg{fill:var(--sun,#F2A35B)}" +
+    ".pfr-comments .pfr-c-replies{margin:18px 0 0 14px;padding-left:16px;border-left:2px solid var(--line,#E3DED4)}.pfr-comments .pfr-c-replies>*+*{margin-top:18px}" +
+    ".pfr-comments .pfr-c-box{margin-top:36px;background:var(--sand,#F7F3EC);border:1px solid var(--line,#E3DED4);border-radius:20px;padding:20px}.pfr-comments .pfr-c-box h3{font-size:22px}" +
+    ".pfr-comments .pfr-c-form{display:grid;gap:16px;margin-top:16px}.pfr-comments .pfr-c-form label{display:block}.pfr-comments .pfr-c-form label>span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}.pfr-comments .pfr-c-form small{font-size:14px;font-weight:400;color:var(--muted,#5D6D7A)}" +
+    ".pfr-comments .pfr-c-form input[type=text],.pfr-comments .pfr-c-form input[type=email],.pfr-comments .pfr-c-form input[type=tel],.pfr-comments .pfr-c-form textarea{display:block;width:100%;box-sizing:border-box;height:48px;border:1px solid rgba(27,43,56,.28);border-radius:12px;background:#fff;padding:0 14px;font:inherit;font-size:16px;color:var(--ink,#1B2B38)}" +
+    ".pfr-comments .pfr-c-form textarea{height:auto;min-height:112px;padding:12px 14px;resize:vertical}.pfr-comments .pfr-c-form input:focus,.pfr-comments .pfr-c-form textarea:focus{outline:2px solid var(--teal,#1E9BA8);outline-offset:1px;border-color:var(--ink,#1B2B38)}" +
+    ".pfr-comments .pfr-c-ok{display:flex!important;gap:10px;align-items:flex-start;cursor:pointer}.pfr-comments .pfr-c-ok input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--navy,#123A57)}" +
+    ".pfr-comments .pfr-c-foot{display:flex;flex-wrap:wrap-reverse;align-items:center;justify-content:space-between;gap:12px}.pfr-comments .pfr-c-foot p{margin:0;font-size:13px;color:var(--muted,#5D6D7A)}.pfr-comments .pfr-c-btns{display:flex;gap:8px;flex:1 1 auto;justify-content:flex-end}" +
+    ".pfr-comments .pfr-c-btns button{height:48px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;padding:0 22px;cursor:pointer}.pfr-comments .pfr-c-submit{border:0;background:var(--navy,#123A57);color:#fff}.pfr-comments .pfr-c-submit:disabled{opacity:.7}.pfr-comments .pfr-c-cancel{background:none;border:1px solid rgba(27,43,56,.28);color:var(--ink,#1B2B38)}" +
+    ".pfr-comments .pfr-c-err{color:#9b3522;font-size:14px;margin:0}.pfr-comments .pfr-c-done{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:16px;padding:16px 18px;margin-top:16px}.pfr-comments .pfr-c-done b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--teal,#1E9BA8);color:#fff;display:flex;align-items:center;justify-content:center}" +
+    ".pfr-comments .pfr-c-hp,.pfr-comments [hidden]{display:none!important}" +
+    "@media(min-width:640px){.pfr-comments .pfr-c-replies{margin-left:54px}.pfr-comments .pfr-c-box{padding:28px}.pfr-comments .pfr-c-form{grid-template-columns:1fr 1fr}.pfr-comments .pfr-c-full{grid-column:1/-1}.pfr-comments .pfr-c-half{max-width:calc(50% - 8px)}}" +
+    "@media(max-width:639px){.pfr-comments .pfr-c-btns{flex-basis:100%}.pfr-comments .pfr-c-submit{flex:1}}";
+
+  function shortDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" });
+    } catch (e) {
+      return "";
+    }
+  }
+  function remembered() {
+    try {
+      return JSON.parse(localStorage.getItem(REMEMBER) || "null") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function renderComments(slug, body) {
+    if (!document.getElementById("pfr-c-css")) {
+      var st = document.createElement("style");
+      st.id = "pfr-c-css";
+      st.textContent = COMMENTS_CSS;
+      document.head.appendChild(st);
+    }
+    var sec = document.createElement("section");
+    sec.className = "pfr-comments";
+    sec.id = "comments";
+    sec.setAttribute("aria-labelledby", "pfr-c-title");
+    var article = document.querySelector("#pfr-post article.post");
+    if (article) article.appendChild(sec);
+    else ($("pfr-share") && $("pfr-share").parentNode === body.parentNode ? $("pfr-share") : body).insertAdjacentElement("afterend", sec);
+
+    var comments = [];
+    var n = 0;
+    // Lara's photo for her answers: the one this page already shows, else the main site's.
+    var pagePhoto = document.querySelector(".p-who img, .cta-box img");
+    var laraPhoto = pagePhoto ? pagePhoto.src : api + "/images/lara-headshot.jpg";
+
+    function item(c, canReply) {
+      var av = c.isAdmin
+        ? '<img class="pfr-c-av" src="' + esc(laraPhoto) + '" alt="" width="42" height="42">'
+        : '<span class="pfr-c-av" aria-hidden="true">' + esc(c.name.charAt(0)) + "</span>";
+      return (
+        '<article class="pfr-c">' + av + '<div class="pfr-c-main"><div class="pfr-c-head"><span class="pfr-c-name">' + esc(c.name) + "</span>" +
+        (c.isAdmin ? '<span class="pfr-c-badge">REALTOR&reg; &middot; Author</span>' : "") +
+        '<time class="pfr-c-date" datetime="' + esc(c.createdAt) + '">' + esc(shortDate(c.createdAt)) + "</time></div>" +
+        '<p class="pfr-c-body">' + esc(c.body) + "</p>" +
+        '<div class="pfr-c-actions"><button type="button" data-like="' + esc(c.id) + '" aria-pressed="' + (c.liked ? "true" : "false") + '" aria-label="' +
+        (c.liked ? "Remove your like" : "Like this comment") + " (" + c.likes + ')">' + THUMB + "<span>" + (c.likes > 0 ? c.likes : "Like") + "</span></button>" +
+        (canReply ? '<button type="button" data-reply="' + esc(c.id) + '" data-name="' + esc(c.name) + '" aria-expanded="false">' + BUBBLE + "Reply</button>" : "") +
+        "</div></div></article>"
+      );
+    }
+
+    function form(parentId, parentName) {
+      var me = remembered();
+      var uid = "pfr-c-" + (parentId || "new");
+      return (
+        '<form class="pfr-c-form" novalidate' + (parentId ? ' data-parent="' + esc(parentId) + '" aria-label="Reply to ' + esc(parentName) + '"' : ' aria-label="Write a comment"') + ">" +
+        (parentName ? '<p class="pfr-c-full" style="margin:0;color:var(--muted,#5D6D7A);font-size:14px">Replying to ' + esc(parentName) + "</p>" : "") +
+        '<input class="pfr-c-hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+        '<label class="pfr-c-full"><span>' + (parentId ? "Your reply" : "Your comment or question") + '</span><textarea name="body" required minlength="2" maxlength="3000" rows="4"></textarea></label>' +
+        '<label><span>Name</span><input type="text" name="name" required maxlength="80" autocomplete="name" value="' + esc(me.name || "") + '"></label>' +
+        '<label><span>Email <small>(not published)</small></span><input type="email" name="email" required maxlength="254" autocomplete="email" value="' + esc(me.email || "") + '"></label>' +
+        '<label class="pfr-c-full"><span>Phone <small>(optional, not published)</small></span><input class="pfr-c-half" type="tel" name="phone" maxlength="30" autocomplete="tel" inputmode="tel"></label>' +
+        '<label class="pfr-c-full pfr-c-ok" for="' + uid + '-ok" hidden><input id="' + uid + '-ok" type="checkbox" name="contactOk">' + esc(CONSENT) + "</label>" +
+        '<div class="pfr-c-full pfr-c-foot"><p>Comments appear after Lara reviews them. Your email and phone are never shown. <a href="' + esc(api + "/privacy") + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Privacy Policy</a></p><div class="pfr-c-btns">' +
+        (parentId ? '<button type="button" class="pfr-c-cancel" data-cancel>Cancel</button>' : "") +
+        '<button type="submit" class="pfr-c-submit">' + (parentId ? "Post reply" : "Post comment") + "</button></div></div>" +
+        '<p class="pfr-c-full pfr-c-err" role="alert" hidden></p></form>'
+      );
+    }
+
+    // Header + list redraw on load; the form box is built once so typing is never lost.
+    sec.innerHTML =
+      '<h2 id="pfr-c-title">Comments</h2>' +
+      '<p class="pfr-c-intro">Have a question about this topic? Ask below. Lara reads and answers every comment.</p>' +
+      '<div data-list></div><div class="pfr-c-box"><h3>Be the first to comment</h3>' + form() + "</div>";
+
+    function drawList() {
+      n = comments.reduce(function (t, c) { return t + 1 + c.replies.length; }, 0);
+      $("pfr-c-title").innerHTML = "Comments" + (n ? "<span>(" + n + ")</span>" : "");
+      sec.querySelector(".pfr-c-box h3").textContent = comments.length ? "Join the conversation" : "Be the first to comment";
+      sec.querySelector("[data-list]").innerHTML = comments.length
+        ? '<ol class="pfr-c-list">' +
+          comments.map(function (c) {
+            return "<li>" + item(c, true) + '<div class="pfr-c-replies" data-thread="' + esc(c.id) + '"' + (c.replies.length ? "" : " hidden") + ">" +
+              c.replies.map(function (r) { return item(r, false); }).join("") + "</div></li>";
+          }).join("") + "</ol>"
+        : "";
+    }
+
+    function find(id) {
+      for (var i = 0; i < comments.length; i++) {
+        if (comments[i].id === id) return comments[i];
+        for (var j = 0; j < comments[i].replies.length; j++) if (comments[i].replies[j].id === id) return comments[i].replies[j];
+      }
+      return null;
+    }
+
+    function setLike(btn, c) {
+      btn.setAttribute("aria-pressed", c.liked ? "true" : "false");
+      btn.setAttribute("aria-label", (c.liked ? "Remove your like" : "Like this comment") + " (" + c.likes + ")");
+      btn.querySelector("span").textContent = c.likes > 0 ? c.likes : "Like";
+    }
+
+    sec.addEventListener("click", function (e) {
+      var likeBtn = e.target.closest("[data-like]");
+      if (likeBtn) {
+        var c = find(likeBtn.getAttribute("data-like"));
+        if (!c) return;
+        var before = { liked: c.liked, likes: c.likes };
+        c.liked = !c.liked;
+        c.likes += c.liked ? 1 : -1;
+        setLike(likeBtn, c);
+        fetch(api + "/api/comments/" + encodeURIComponent(c.id) + "/like", { method: "POST" })
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .then(function (d) { c.liked = d.liked; c.likes = d.likes; setLike(likeBtn, c); })
+          .catch(function () { c.liked = before.liked; c.likes = before.likes; setLike(likeBtn, c); });
+        return;
+      }
+      var replyBtn = e.target.closest("[data-reply]");
+      if (replyBtn) {
+        var id = replyBtn.getAttribute("data-reply");
+        var thread = sec.querySelector('[data-thread="' + id + '"]');
+        var open = thread.querySelector("form");
+        if (open) {
+          open.remove();
+          if (!thread.querySelector(".pfr-c")) thread.hidden = true;
+          replyBtn.setAttribute("aria-expanded", "false");
+        } else {
+          thread.hidden = false;
+          thread.insertAdjacentHTML("beforeend", form(id, replyBtn.getAttribute("data-name")));
+          replyBtn.setAttribute("aria-expanded", "true");
+          thread.querySelector("textarea").focus();
+        }
+        return;
+      }
+      if (e.target.closest("[data-cancel]")) {
+        var f = e.target.closest("form");
+        var th = f.parentNode;
+        var rb = sec.querySelector('[data-reply="' + f.getAttribute("data-parent") + '"]');
+        f.remove();
+        if (rb) rb.setAttribute("aria-expanded", "false");
+        if (!th.querySelector(".pfr-c")) th.hidden = true;
+      }
+    });
+
+    sec.addEventListener("input", function (e) {
+      if (e.target.name !== "phone") return;
+      e.target.form.querySelector(".pfr-c-ok").hidden = !e.target.value.trim();
+    });
+
+    sec.addEventListener("submit", function (e) {
+      var f = e.target;
+      e.preventDefault();
+      var err = f.querySelector(".pfr-c-err");
+      var btn = f.querySelector(".pfr-c-submit");
+      var v = function (name) { return (f.elements[name].value || "").trim(); };
+      err.hidden = true;
+      var problem = v("body").length < 2 ? "Please write your comment." : !v("name") ? "Please add your name." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email")) ? "Please add a valid email address." : "";
+      if (problem) {
+        err.textContent = problem;
+        err.hidden = false;
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Sending…";
+      var parentId = f.getAttribute("data-parent");
+      fetch(api + "/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          site: site,
+          slug: slug,
+          parentId: parentId || undefined,
+          name: v("name"),
+          email: v("email"),
+          phone: v("phone"),
+          contactOk: f.elements.contactOk.checked && !!v("phone"),
+          body: f.elements.body.value,
+          company: f.elements.company.value,
+        }),
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok) throw new Error(d.error || "Couldn't post your comment. Please try again.");
+          });
+        })
+        .then(function () {
+          try { localStorage.setItem(REMEMBER, JSON.stringify({ name: v("name"), email: v("email") })); } catch (x) {}
+          var done = document.createElement("div");
+          done.className = "pfr-c-done";
+          done.setAttribute("role", "status");
+          done.innerHTML = "<b>" + svg(ICONS.check).replace("<svg", '<svg width="16" height="16" fill="currentColor"') + "</b><span>Thanks! Your " +
+            (parentId ? "reply" : "comment") + " will appear here once Lara has reviewed it.</span>";
+          f.replaceWith(done);
+        })
+        .catch(function (x) {
+          err.textContent = x.message;
+          err.hidden = false;
+          btn.disabled = false;
+          btn.textContent = parentId ? "Post reply" : "Post comment";
+        });
+    });
+
+    fetch(api + "/api/comments?site=" + encodeURIComponent(site) + "&slug=" + encodeURIComponent(slug))
+      .then(function (r) { return r.ok ? r.json() : { comments: [] }; })
+      .then(function (d) {
+        comments = d.comments || [];
+        if (comments.length) drawList();
+      })
+      .catch(function () {});
+  }
+
   // ---------- Single post ----------
   var root = document.getElementById("pfr-post");
   if (!root) return;
@@ -289,6 +533,8 @@
         mainEntityOfPage: p.canonical,
       }).replace(/</g, "\\u003c");
       document.head.appendChild(ld);
+
+      renderComments(p.slug, body);
 
       return get("").then(function (list) {
         var max = editorial ? 3 : 2;
