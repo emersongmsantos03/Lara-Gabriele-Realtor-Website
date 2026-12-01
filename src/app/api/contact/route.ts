@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { recordLead } from "@/lib/admin/analytics";
 import { ALLOWED_ORIGINS, isSiteId, SITES, type SiteId } from "@/lib/admin/sites";
 import { memoryLimit, rateLimit } from "@/lib/admin/security";
+import { addFlodeskSubscriber } from "@/lib/flodesk";
 import { leadHtml, leadSubject, leadText, type Lead, type LeadContext } from "@/lib/lead-email";
 
 // Every lead goes to all of these inboxes.
@@ -108,7 +109,15 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "Name is required." }, { status: 400 });
   }
 
+  // Newsletter signups go straight into Flodesk when it's configured; Lara
+  // still gets the lead email below.
+  const inFlodesk = isSubscribe && intent === "Blog newsletter" ? await addFlodeskSubscriber(email) : false;
+
   const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey && inFlodesk) {
+    await recordLead(site).catch((e) => console.error("Lead count failed:", e));
+    return NextResponse.json({ ok: true });
+  }
   if (!apiKey) {
     console.error(
       "RESEND_API_KEY is not set. Add it to .env.local to enable email delivery."
@@ -130,6 +139,7 @@ async function handle(request: NextRequest) {
     message: str(message),
     address: str(address),
     area: str(area),
+    inFlodesk,
   };
   const ua = request.headers.get("user-agent") ?? "";
   const ctx: LeadContext = {
@@ -153,7 +163,7 @@ async function handle(request: NextRequest) {
     if (error) {
       console.error("Resend error:", error);
       if (!usingTestSender) {
-        return NextResponse.json({ error: "Could not send message." }, { status: 502 });
+        return inFlodesk ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Could not send message." }, { status: 502 });
       }
       // The test sender rejects the whole message if any recipient isn't the
       // account owner. Fall back to one inbox at a time so the lead still
@@ -168,7 +178,7 @@ async function handle(request: NextRequest) {
         await sleep(600);
       }
       if (!delivered) {
-        return NextResponse.json({ error: "Could not send message." }, { status: 502 });
+        return inFlodesk ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Could not send message." }, { status: 502 });
       }
     }
 
@@ -177,6 +187,6 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Failed to send email:", err);
-    return NextResponse.json({ error: "Could not send message." }, { status: 500 });
+    return inFlodesk ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Could not send message." }, { status: 500 });
   }
 }
