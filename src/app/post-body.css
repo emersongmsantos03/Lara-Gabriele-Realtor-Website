@@ -3,9 +3,9 @@
    copy of these rules in _source/blog.py — keep them in step. */
 
 .post-body {
-  font-size: 1.125rem;
-  line-height: 1.75;
-  color: var(--ink-soft);
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem); /* 17 → 18px */
+  line-height: 1.6;
+  color: var(--ink-body);
   overflow-wrap: break-word;
 }
 .post-body::after {
@@ -25,10 +25,10 @@
   margin-top: 1.7em;
 }
 .post-body h2 {
-  font-size: 1.9rem;
+  font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.75rem); /* 24 → 28px */
 }
 .post-body h3 {
-  font-size: 1.4rem;
+  font-size: clamp(1.25rem, 1.15rem + 0.3vw, 1.375rem); /* 20 → 22px */
 }
 .post-body strong,
 .post-body b {
@@ -58,7 +58,7 @@
   border-left: 3px solid var(--gold);
   padding: 0.2em 0 0.2em 1.1em;
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.2em;
   font-style: italic;
   color: var(--ink);
 }

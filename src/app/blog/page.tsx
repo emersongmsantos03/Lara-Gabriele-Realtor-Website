@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Search, TrendingUp } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import NavBar from "@/components/NavBar";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import StickyMobileBar from "@/components/StickyMobileBar";
 import BackToTop from "@/components/BackToTop";
-import PostCard, { CoverFallback } from "@/components/blog/PostCard";
+import PostCard, { CoverFallback, PostMeta, ReadButton } from "@/components/blog/PostCard";
 import Newsletter from "@/components/blog/Newsletter";
-import { livePosts, readingMinutes } from "@/lib/admin/posts";
-import { allTimePostTotals } from "@/lib/admin/analytics";
-import { formatPostDate, imageSrc } from "@/lib/admin/post-types";
+import { livePosts } from "@/lib/admin/posts";
+import { imageSrc } from "@/lib/admin/post-types";
+import { postHasTag, tagSlug, tagsWithPosts } from "@/lib/blog-tags";
 import { site, jsonLdScript } from "@/lib/site";
 
 // Posts are written in /admin. Rendered per request so scheduled posts appear
@@ -24,39 +24,40 @@ const description =
 
 export async function generateMetadata(props: PageProps<"/blog">): Promise<Metadata> {
   const { tag } = await props.searchParams;
-  const t = typeof tag === "string" ? tag : "";
+  const slug = typeof tag === "string" ? tagSlug(tag) : "";
+  const posts = slug ? await livePosts("pacific").catch(() => []) : [];
+  const label = tagsWithPosts(posts).find((t) => t.slug === slug)?.label;
   return {
-    title: t ? `${t} — Blog` : "Blog — San Diego Real Estate News & Advice",
+    title: label ? `${label} — Blog` : "Blog — San Diego Real Estate News & Advice",
     description,
-    alternates: { canonical: t ? `/blog?tag=${encodeURIComponent(t)}` : "/blog" },
+    alternates: { canonical: label ? `/blog?tag=${slug}` : "/blog" },
     openGraph: { title: "Blog | Lara Gabriele", description, url: "/blog" },
   };
 }
 
 export default async function BlogIndex(props: PageProps<"/blog">) {
   const sp = await props.searchParams;
-  const tag = typeof sp.tag === "string" ? sp.tag : "";
+  // ?tag= is matched by slug, so "Selling", "selling" and "Market+update" all work.
+  const tag = typeof sp.tag === "string" ? tagSlug(sp.tag) : "";
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
 
-  const [posts, totals] = await Promise.all([livePosts("pacific").catch(() => []), allTimePostTotals().catch(() => ({}) as Record<string, { views: number }>)]);
-  const tags = [...new Set(posts.flatMap((p) => p.tags))];
+  const posts = await livePosts("pacific").catch(() => []);
+  const tags = tagsWithPosts(posts);
+  const activeTag = tags.find((t) => t.slug === tag);
   const filtering = Boolean(tag || q);
   const filtered = posts.filter(
     (p) =>
-      (!tag || p.tags.includes(tag)) &&
+      (!tag || postHasTag(p, tag)) &&
       (!q || `${p.title} ${p.excerpt} ${p.tags.join(" ")} ${p.contentHtml.replace(/<[^>]+>/g, " ")}`.toLowerCase().includes(q.toLowerCase())),
   );
 
+  // Every post appears once: the newest (or pinned) one as the featured story
+  // on the first page, everything else in the grid.
   const featured = !filtering && page === 1 ? filtered[0] : undefined;
-  const rest = featured ? filtered.slice(1) : filtered;
+  const rest = filtering ? filtered : filtered.slice(1);
   const pages = Math.max(1, Math.ceil(rest.length / PER_PAGE));
   const shown = rest.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const popular = [...posts]
-    .filter((p) => (totals[p.slug]?.views ?? 0) > 0 && p.id !== featured?.id)
-    .sort((a, b) => (totals[b.slug]?.views ?? 0) - (totals[a.slug]?.views ?? 0))
-    .slice(0, 4);
-  const sideList = popular.length >= 2 ? popular : posts.filter((p) => p.id !== featured?.id).slice(0, 4);
 
   const qs = (o: Record<string, string | number | undefined>) => {
     const u = new URLSearchParams();
@@ -76,137 +77,128 @@ export default async function BlogIndex(props: PageProps<"/blog">) {
     blogPost: posts.slice(0, 20).map((p) => ({ "@type": "BlogPosting", headline: p.title, url: `${site.url}/blog/${p.slug}`, datePublished: p.publishAt })),
   };
 
+  const chip = (selected: boolean) =>
+    `inline-flex shrink-0 items-center gap-1.5 min-h-11 md:min-h-10 rounded-full px-4 text-sm whitespace-nowrap border transition-colors ${
+      selected ? "bg-cream text-ink border-cream font-semibold" : "border-cream/30 text-cream/90 hover:border-cream/70 hover:text-cream"
+    }`;
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdScript(jsonLd)} />
       <NavBar />
       <main className="flex-1">
         <section id="top" className="bg-ink text-cream">
-          <div className="mx-auto max-w-7xl px-6 lg:px-10 pt-36 pb-12 md:pt-40 md:pb-14">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="mx-auto max-w-7xl px-6 lg:px-10 pt-28 pb-8 md:pt-32 md:pb-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div>
-                <p className="text-gold-light tracking-[0.25em] text-xs uppercase mb-3">The Pacific Friendly Blog</p>
-                <h1 className="font-display text-4xl md:text-5xl leading-tight max-w-3xl text-balance">News &amp; advice from San Diego&rsquo;s neighborhoods</h1>
-                <p className="mt-4 max-w-xl text-cream/75 leading-relaxed">Market updates, new listings, local events and honest buying &amp; selling tips.</p>
+                <p className="text-gold-light text-sm font-medium mb-2">The Pacific Friendly Blog</p>
+                <h1 className="t-blog-hero font-display max-w-3xl text-balance">News &amp; advice from San Diego&rsquo;s neighborhoods</h1>
+                <p className="mt-3 max-w-xl text-base leading-[1.6] text-cream/80">Market updates, new listings, local events and honest buying &amp; selling tips.</p>
               </div>
               <form action="/blog" className="relative w-full lg:w-80 shrink-0" role="search">
-                <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-cream/50" />
+                <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-cream/60" aria-hidden />
                 <input
                   name="q"
+                  type="search"
                   defaultValue={q}
                   placeholder="Search articles"
                   aria-label="Search articles"
-                  className="w-full h-12 rounded-full bg-cream/10 border border-cream/20 pl-11 pr-4 text-cream placeholder:text-cream/50 outline-none focus:border-gold-light focus:bg-cream/15"
+                  className="w-full h-12 rounded-full bg-cream/10 border border-cream/25 pl-11 pr-4 text-base text-cream placeholder:text-cream/60 outline-none focus:border-gold-light focus:bg-cream/15"
                 />
               </form>
             </div>
             {tags.length > 0 && (
-              <nav aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
-                <Link href="/blog" className={`rounded-full px-4 py-1.5 text-sm border transition-colors ${!tag ? "bg-cream text-ink border-cream" : "border-cream/25 text-cream/80 hover:border-cream/60"}`}>
-                  All
-                </Link>
-                {tags.map((t) => (
-                  <Link
-                    key={t}
-                    href={qs({ tag: t })}
-                    className={`rounded-full px-4 py-1.5 text-sm border transition-colors ${tag === t ? "bg-cream text-ink border-cream" : "border-cream/25 text-cream/80 hover:border-cream/60"}`}
-                  >
-                    {t}
-                  </Link>
-                ))}
+              // One scrollable row on phones, wraps from tablet up.
+              <nav aria-label="Topics" className="mt-6">
+                <ul className="no-scrollbar -mx-6 px-6 md:mx-0 md:px-0 flex gap-2 overflow-x-auto md:flex-wrap md:overflow-visible pb-1">
+                  <li className="shrink-0">
+                    <Link href="/blog" aria-current={!tag && !q ? "page" : undefined} className={chip(!tag && !q)}>
+                      {!tag && !q && <Check size={15} aria-hidden />}
+                      All
+                    </Link>
+                  </li>
+                  {tags.map((t) => (
+                    <li key={t.slug} className="shrink-0">
+                      <Link href={qs({ tag: t.slug })} aria-current={tag === t.slug ? "page" : undefined} className={chip(tag === t.slug)}>
+                        {tag === t.slug && <Check size={15} aria-hidden />}
+                        {t.label}
+                        <span className={tag === t.slug ? "text-ink-soft" : "text-cream/60"}>{t.count}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </nav>
             )}
           </div>
         </section>
 
-        <section className="py-12 md:py-16">
+        <section className="py-10 md:py-14">
           <div className="mx-auto max-w-7xl px-6 lg:px-10">
             {filtering && (
-              <div className="mb-10 flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="font-display text-2xl md:text-3xl">
-                  {q ? <>Results for &ldquo;{q}&rdquo;</> : tag}
-                  <span className="ml-3 text-base font-body text-ink-soft">
+              <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                <h2 className="font-display text-2xl md:text-[28px] leading-tight text-ink">
+                  {q ? <>Results for &ldquo;{q}&rdquo;</> : (activeTag?.label ?? "Topic not found")}
+                  <span className="ml-3 text-sm font-body text-ink-soft">
                     {filtered.length} {filtered.length === 1 ? "article" : "articles"}
                   </span>
                 </h2>
-                <Link href="/blog" className="text-sm text-gold underline underline-offset-4">
+                <Link href="/blog" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline decoration-gold underline-offset-4">
                   See all articles
                 </Link>
               </div>
             )}
 
             {posts.length === 0 ? (
-              <p className="text-center text-ink-soft py-10">
+              <p className="text-center text-ink-body py-10">
                 New articles are on the way. In the meantime, take a look at the{" "}
-                <Link href="/guides" className="text-gold underline">buyer &amp; seller guides</Link>.
+                <Link href="/guides" className="text-ink underline decoration-gold underline-offset-4">buyer &amp; seller guides</Link>.
               </p>
             ) : filtered.length === 0 ? (
-              <p className="text-center text-ink-soft py-10">No articles match that yet. Try another word or topic.</p>
+              <p className="text-center text-ink-body py-10">No articles match that yet. Try another word or topic.</p>
             ) : (
               <>
                 {featured && (
-                  <div className="grid lg:grid-cols-[1fr_340px] gap-10 lg:gap-14 mb-16">
-                    <Link href={`/blog/${featured.slug}`} className="group block">
-                      <div className="relative aspect-[16/9] rounded-3xl overflow-hidden bg-cream-deep">
-                        {featured.coverImage ? (
-                          <Image
-                            src={imageSrc(featured.coverImage)}
-                            alt={featured.coverAlt}
-                            fill
-                            priority
-                            sizes="(min-width: 1024px) 800px, 100vw"
-                            className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <CoverFallback />
-                        )}
-                        <span className="absolute left-4 top-4 rounded-full bg-gold text-cream px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]">
-                          {featured.featured ? "Featured" : "Latest"}
-                        </span>
-                      </div>
-                      <p className="mt-6 text-xs tracking-[0.2em] uppercase text-gold">
-                        {featured.tags[0] ? `${featured.tags[0]} · ` : ""}
-                        {formatPostDate(featured.publishAt)} &middot; {readingMinutes(featured.contentHtml)} min read
-                      </p>
-                      <h2 className="mt-3 font-display text-3xl md:text-[40px] leading-tight group-hover:text-gold transition-colors text-balance">{featured.title}</h2>
-                      <p className="mt-4 text-ink-soft leading-relaxed md:text-lg max-w-2xl">{featured.excerpt}</p>
-                      <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium">
-                        Read article <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                  <article className="group relative mb-12 md:mb-14 grid gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-center md:gap-8 lg:gap-12 rounded-3xl has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-gold">
+                    {/* 16:9; the column width keeps it under ~360px tall on desktop. */}
+                    <div className="relative aspect-video max-h-[360px] rounded-2xl overflow-hidden bg-cream-deep">
+                      {featured.coverImage ? (
+                        <Image
+                          src={imageSrc(featured.coverImage)}
+                          alt=""
+                          fill
+                          priority
+                          sizes="(min-width: 1280px) 640px, (min-width: 768px) 54vw, 100vw"
+                          className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <CoverFallback />
+                      )}
+                      <span className="absolute left-3 top-3 rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">
+                        {featured.featured ? "Featured" : "Latest"}
                       </span>
-                    </Link>
-
-                    {sideList.length > 0 && (
-                      <aside>
-                        <p className="flex items-center gap-2 text-xs tracking-[0.2em] uppercase text-gold">
-                          <TrendingUp size={15} /> {popular.length >= 2 ? "Most read" : "More to read"}
-                        </p>
-                        <ol className="mt-4 divide-y divide-line border-y border-line">
-                          {sideList.map((p, i) => (
-                            <li key={p.id}>
-                              <Link href={`/blog/${p.slug}`} className="group flex gap-4 py-5">
-                                <span className="font-display text-3xl leading-none text-gold/70 w-7 shrink-0">{i + 1}</span>
-                                <span>
-                                  <span className="block font-display text-lg leading-snug group-hover:text-gold transition-colors">{p.title}</span>
-                                  <span className="mt-1 block text-xs text-ink-soft">{readingMinutes(p.contentHtml)} min read</span>
-                                </span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ol>
-                      </aside>
-                    )}
-                  </div>
+                    </div>
+                    <div className="flex flex-col">
+                      <PostMeta post={featured} />
+                      <h2 className="t-featured-title mt-2 font-display text-ink text-balance">
+                        <Link
+                          href={`/blog/${featured.slug}`}
+                          className="outline-none after:absolute after:inset-0 after:rounded-3xl decoration-gold decoration-2 underline-offset-[6px] group-hover:underline"
+                        >
+                          {featured.title}
+                        </Link>
+                      </h2>
+                      <p className="mt-3 text-base md:text-[17px] leading-[1.6] text-ink-body line-clamp-4">{featured.excerpt}</p>
+                      <div className="mt-5">
+                        <ReadButton />
+                      </div>
+                    </div>
+                  </article>
                 )}
 
                 {shown.length > 0 && (
                   <>
-                    {featured && (
-                      <div className="flex items-center gap-4 mb-8">
-                        <h2 className="font-display text-2xl">Latest articles</h2>
-                        <span className="h-px flex-1 bg-line" />
-                      </div>
-                    )}
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+                    {featured && <h2 className="sr-only">More articles</h2>}
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 lg:gap-x-8 gap-y-10 md:gap-y-12">
                       {shown.map((p) => (
                         <PostCard key={p.id} post={p} />
                       ))}
@@ -215,13 +207,13 @@ export default async function BlogIndex(props: PageProps<"/blog">) {
                 )}
 
                 {pages > 1 && (
-                  <nav aria-label="Pages" className="mt-14 flex items-center justify-center gap-2">
+                  <nav aria-label="Pages" className="mt-12 flex flex-wrap items-center justify-center gap-2">
                     {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                       <Link
                         key={n}
                         href={qs({ tag, q, page: n > 1 ? n : undefined })}
                         aria-current={n === page ? "page" : undefined}
-                        className={`h-10 min-w-10 px-3 inline-flex items-center justify-center rounded-full text-sm border ${n === page ? "bg-ink text-cream border-ink" : "border-line hover:border-ink"}`}
+                        className={`h-11 min-w-11 px-3 inline-flex items-center justify-center rounded-full text-sm border ${n === page ? "bg-ink text-cream border-ink" : "border-ink/25 text-ink hover:border-ink"}`}
                       >
                         {n}
                       </Link>

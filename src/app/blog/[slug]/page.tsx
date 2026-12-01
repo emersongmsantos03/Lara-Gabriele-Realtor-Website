@@ -16,6 +16,7 @@ import { livePostBySlug, livePosts, readingMinutes } from "@/lib/admin/posts";
 import { formatPostDate, imageSrc } from "@/lib/admin/post-types";
 import { withHeadingIds } from "@/lib/admin/toc";
 import { site, jsonLdScript } from "@/lib/site";
+import { tagHref, titleCase } from "@/lib/blog-tags";
 import "../../post-body.css";
 
 export const dynamic = "force-dynamic";
@@ -97,7 +98,7 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
       <NavBar />
       <main className="flex-1">
         <section id="top" className="bg-ink text-cream">
-          <div className="mx-auto max-w-3xl px-6 lg:px-10 pt-36 pb-12 md:pt-40 md:pb-14">
+          <div className="mx-auto max-w-3xl px-6 lg:px-10 pt-28 pb-10 md:pt-32 md:pb-12">
             <nav aria-label="Breadcrumb" className="mb-5">
               <ol className="flex flex-wrap items-center gap-1.5 text-xs text-cream/60">
                 <li>
@@ -112,19 +113,19 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
             {post.tags.length > 0 && (
               <div className="mb-4 flex flex-wrap gap-2">
                 {post.tags.map((t) => (
-                  <Link key={t} href={`/blog?tag=${encodeURIComponent(t)}`} className="rounded-full border border-gold-light/50 text-gold-light px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] hover:bg-gold-light hover:text-ink transition-colors">
-                    {t}
+                  <Link key={t} href={tagHref(t)} className="inline-flex min-h-9 items-center rounded-full border border-gold-light/60 text-gold-light px-3.5 text-[13px] font-medium hover:bg-gold-light hover:text-ink transition-colors">
+                    {titleCase(t)}
                   </Link>
                 ))}
               </div>
             )}
-            <h1 className="font-display text-3xl md:text-5xl leading-tight text-balance">{post.title}</h1>
+            <h1 className="t-post-title font-display text-balance">{post.title}</h1>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-5">
               <div className="flex items-center gap-3">
                 <Image src="/images/lara-headshot.jpg" alt="" width={44} height={44} className="h-11 w-11 rounded-full object-cover" />
                 <div className="text-sm">
                   <p className="text-cream">{site.agent}, {site.title}</p>
-                  <p className="text-cream/60">
+                  <p className="text-cream/75">
                     {formatPostDate(post.publishAt)} &middot; {minutes} min read
                   </p>
                 </div>
@@ -136,14 +137,14 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
 
         <article className="py-12 md:py-16">
           {post.coverImage && (
-            <div className="mx-auto max-w-5xl px-6 lg:px-10 -mt-2 mb-12">
+            <div className="mx-auto max-w-4xl px-6 lg:px-10 -mt-2 mb-10 md:mb-12">
               <div className="relative aspect-[16/9] rounded-3xl overflow-hidden bg-cream-deep shadow-[0_30px_60px_-30px_rgba(14,43,64,0.45)]">
-                <Image src={imageSrc(post.coverImage)} alt={post.coverAlt} fill priority sizes="(min-width: 1024px) 960px, 100vw" className="object-cover" />
+                <Image src={imageSrc(post.coverImage)} alt={post.coverAlt} fill priority sizes="(min-width: 1024px) 832px, 100vw" className="object-cover" />
               </div>
             </div>
           )}
 
-          <div className={`mx-auto px-6 lg:px-10 ${showToc ? "max-w-6xl xl:grid xl:grid-cols-[220px_minmax(0,1fr)] xl:gap-14" : "max-w-3xl"}`}>
+          <div className={`mx-auto px-6 lg:px-10 ${showToc ? "max-w-6xl xl:grid xl:grid-cols-[220px_minmax(0,680px)] xl:justify-center xl:gap-14" : "max-w-[calc(680px+3rem)] lg:max-w-[calc(680px+5rem)]"}`}>
             {showToc && (
               <aside className="hidden xl:block">
                 <nav aria-label="In this article" className="sticky top-28">
@@ -161,7 +162,7 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
               </aside>
             )}
 
-            <div className={showToc ? "max-w-3xl" : ""}>
+            <div className={showToc ? "mx-auto max-w-[680px] xl:mx-0" : ""}>
               {showToc && (
                 <details className="xl:hidden mb-10 rounded-2xl border border-line bg-cream-deep/50 px-5 py-4">
                   <summary className="flex items-center gap-2 cursor-pointer font-medium">
@@ -183,8 +184,8 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
               <div className="mt-12 pt-6 border-t border-line flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap gap-2">
                   {post.tags.map((t) => (
-                    <Link key={t} href={`/blog?tag=${encodeURIComponent(t)}`} className="rounded-full bg-cream-deep px-3.5 py-1.5 text-xs font-medium text-ink-soft hover:bg-ink hover:text-cream transition-colors">
-                      {t}
+                    <Link key={t} href={tagHref(t)} className="inline-flex min-h-9 items-center rounded-full bg-cream-deep px-3.5 text-[13px] font-medium text-ink hover:bg-ink hover:text-cream transition-colors">
+                      {titleCase(t)}
                     </Link>
                   ))}
                 </div>
@@ -196,7 +197,7 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
                 <Image src="/images/lara-headshot.jpg" alt={site.agent} width={96} height={96} className="h-24 w-24 rounded-2xl object-cover shrink-0" />
                 <div>
                   <p className="text-xs tracking-[0.2em] uppercase text-gold-light">Written by</p>
-                  <p className="mt-1 font-display text-2xl">{site.agent}, {site.title}</p>
+                  <p className="mt-1 font-display text-xl md:text-2xl">{site.agent}, {site.title}</p>
                   <p className="mt-2 text-cream/75 leading-relaxed">
                     San Marcos REALTOR® and former senior mortgage underwriter, helping buyers and sellers across San Diego County with offers and financing that hold up. SRES® and luxury specialist.
                   </p>
@@ -218,11 +219,11 @@ export default async function BlogPost(props: PageProps<"/blog/[slug]">) {
           <section className="pb-16 md:pb-20">
             <div className="mx-auto max-w-7xl px-6 lg:px-10">
               <div className="flex items-center gap-4 mb-8">
-                <h2 className="font-display text-2xl md:text-3xl">Keep reading</h2>
+                <h2 className="font-display text-2xl md:text-[28px] text-ink">Keep reading</h2>
                 <span className="h-px flex-1 bg-line" />
-                <Link href="/blog" className="text-sm text-gold underline underline-offset-4 whitespace-nowrap">All articles</Link>
+                <Link href="/blog" className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline decoration-gold underline-offset-4 whitespace-nowrap">All articles</Link>
               </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 lg:gap-x-8 gap-y-10 md:gap-y-12">
                 {related.map((p) => (
                   <PostCard key={p.id} post={p} />
                 ))}

@@ -16,6 +16,8 @@ export type Lead = {
   address?: string;
   /** Neighborhood page the form was on, e.g. "Poway". */
   area?: string;
+  /** Subscribe leads: already added to Flodesk automatically. */
+  inFlodesk?: boolean;
 };
 
 export type LeadContext = {
@@ -75,6 +77,16 @@ const kinds: Record<LeadKind, { label: string; emoji: string; color: string; nex
 };
 
 function kindFor(lead: Lead) {
+  if (lead.kind === "subscribe" && lead.intent === "Blog newsletter") {
+    return {
+      label: "Newsletter signup",
+      emoji: "📰",
+      color: c.ink,
+      next: lead.inFlodesk
+        ? "Already added to Flodesk automatically — nothing to do."
+        : "Add them to the newsletter list in Flodesk.",
+    };
+  }
   if (lead.kind === "contact" && lead.intent === "Off-market homes") {
     return {
       label: "Off-market access request",
