@@ -108,6 +108,14 @@ function subkey(purpose: string) {
   return Buffer.from(hkdfSync("sha256", masterSecret(), "pfr-admin", purpose, 32));
 }
 
+/**
+ * Visitor network fingerprint for likes and spam limits: a keyed hash, so the
+ * database never holds a readable IP address.
+ */
+export function ipHash(ip: string) {
+  return createHmac("sha256", subkey("ip-hash-v1")).update(ip).digest("base64url").slice(0, 32);
+}
+
 /** AES-256-GCM for secrets stored in the database (2-step verification keys). */
 export function encrypt(plain: string) {
   const iv = randomBytes(12);
@@ -247,7 +255,9 @@ export type AuditAction =
   | "password.changed" | "mfa.enabled" | "mfa.disabled" | "mfa.recovery_regenerated" | "sessions.revoked"
   | "post.created" | "post.updated" | "post.published" | "post.scheduled" | "post.unpublished"
   | "post.trashed" | "post.restored" | "post.deleted" | "image.uploaded" | "data.exported"
-  | "sale.created" | "sale.updated" | "sale.deleted";
+  | "sale.created" | "sale.updated" | "sale.deleted"
+  | "comment.approved" | "comment.rejected" | "comment.pending" | "comment.deleted" | "comment.replied"
+  | "lead.updated" | "lead.deleted";
 
 export async function audit(
   action: AuditAction,

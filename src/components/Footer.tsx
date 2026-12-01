@@ -127,6 +127,9 @@ export default function Footer() {
 
         <div className="mt-10 pt-6 border-t border-cream/10 flex flex-col md:flex-row gap-3 md:gap-6 text-xs">
           <span>© {new Date().getFullYear()} Pacific Friendly Realty. All rights reserved.</span>
+          <Link href="/privacy" className="underline underline-offset-4 hover:text-cream transition-colors">
+            Privacy Policy
+          </Link>
           <span>
             Lara Gabriele, REALTOR&reg;, SRES&reg; &middot; CA DRE #{site.dreLicense} &middot;{" "}
             {site.brokerageLegal}, CA DRE #{site.brokerageDre}

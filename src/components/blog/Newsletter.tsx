@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { Check, Mail } from "lucide-react";
 
 type State = { kind: "idle" | "sending" | "done" } | { kind: "error"; message: string };
@@ -46,7 +47,11 @@ export default function Newsletter() {
           </span>
           <div>
             <h2 className="font-display text-[22px] md:text-2xl leading-tight text-ink">Get local market updates in your inbox</h2>
-            <p className="mt-2 text-base leading-[1.6] text-ink-body">New articles, neighborhood news and homes before they hit the big sites. No spam, unsubscribe anytime.</p>
+            <p className="mt-2 text-base leading-[1.6] text-ink-body">New articles, neighborhood news and homes before they hit the big sites. No spam, unsubscribe anytime.{" "}
+              <Link href="/privacy" className="underline decoration-gold underline-offset-4">
+                Privacy Policy
+              </Link>
+            </p>
           </div>
         </div>
 

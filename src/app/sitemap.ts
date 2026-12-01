@@ -44,6 +44,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     })),
     {
+      url: `${site.url}/privacy`,
+      lastModified: new Date("2026-12-01"),
+      changeFrequency: "yearly",
+      priority: 0.2,
+    },
+    {
       url: `${site.url}/blog`,
       lastModified,
       changeFrequency: "weekly",

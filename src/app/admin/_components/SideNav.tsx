@@ -2,18 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BookOpenCheck, ExternalLink, FileText, Home, LogOut, PenSquare, ShieldCheck } from "lucide-react";
+import { BarChart3, BookOpenCheck, ExternalLink, FileText, Home, LogOut, MessageSquare, PenSquare, ShieldCheck, Users } from "lucide-react";
 import { SITE_LIST } from "@/lib/admin/sites";
 
-const NAV = [
+export type NavCounts = { comments: number; leads: number };
+
+const NAV: { href: string; label: string; icon: typeof BarChart3; exact?: boolean; count?: keyof NavCounts; countLabel?: string }[] = [
   { href: "/admin", label: "Dashboard", icon: BarChart3, exact: true },
+  { href: "/admin/leads", label: "Leads", icon: Users, count: "leads", countLabel: "new" },
   { href: "/admin/posts", label: "Blog posts", icon: FileText },
+  { href: "/admin/comments", label: "Comments", icon: MessageSquare, count: "comments", countLabel: "waiting for approval" },
   { href: "/admin/blog-stats", label: "Blog stats", icon: BookOpenCheck },
   { href: "/admin/sales", label: "Recent sales", icon: Home },
   { href: "/admin/account", label: "Security", icon: ShieldCheck },
 ];
 
-export default function SideNav({ name }: { name: string }) {
+export default function SideNav({ name, counts }: { name: string; counts?: NavCounts }) {
   const path = usePathname();
   const active = (href: string, exact?: boolean) => (exact ? path === href : path.startsWith(href));
 
@@ -30,7 +34,7 @@ export default function SideNav({ name }: { name: string }) {
         </Link>
 
         <nav className="flex lg:flex-col gap-1" aria-label="Admin">
-          {NAV.map(({ href, label, icon: Icon, exact }) => (
+          {NAV.map(({ href, label, icon: Icon, exact, count, countLabel }) => (
             <Link
               key={href}
               href={href}
@@ -40,6 +44,14 @@ export default function SideNav({ name }: { name: string }) {
             >
               <Icon size={18} />
               {label}
+              {count && counts && counts[count] > 0 && (
+                <span
+                  className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-[var(--a-accent)] text-white text-[11px] font-semibold tabular-nums inline-flex items-center justify-center"
+                  aria-label={`${counts[count]} ${countLabel}`}
+                >
+                  {counts[count] > 99 ? "99+" : counts[count]}
+                </span>
+              )}
             </Link>
           ))}
           <Link
